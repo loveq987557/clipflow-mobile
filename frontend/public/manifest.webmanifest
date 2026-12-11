@@ -1,0 +1,18 @@
+{
+  "name": "ClipFlow Mobile｜手機自動剪輯",
+  "short_name": "ClipFlow",
+  "description": "專為手機設計的自動剪輯、繁體中文字幕、配樂風格與 YouTube 上傳 App",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

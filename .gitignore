@@ -1,0 +1,22 @@
+# Python
+backend/.venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Runtime storage & secrets (never commit user media or OAuth tokens)
+backend/storage/uploads/*
+backend/storage/outputs/*
+backend/storage/temp/*
+backend/storage/bgm/*.mp3
+backend/storage/youtube_client_secret.json
+backend/storage/youtube_token.json
+!backend/storage/**/.gitkeep
+
+# OS
+.DS_Store
+.env

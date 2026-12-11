@@ -1,0 +1,13 @@
+.git
+backend/.venv
+backend/**/__pycache__
+backend/storage/uploads/*
+backend/storage/outputs/*
+backend/storage/temp/*
+backend/storage/youtube_client_secret.json
+backend/storage/youtube_token.json
+frontend/node_modules
+frontend/dist
+.pytest_cache
+*.pyc
+.DS_Store
