@@ -82,14 +82,30 @@ export default function App() {
   // Poll render status while processing
   useEffect(() => {
     if (!job || (job.status !== 'queued' && job.status !== 'processing')) return;
+    let failCount = 0;
     const timer = window.setInterval(async () => {
       try {
         const next = await api.getJob(job.job_id);
+        failCount = 0;
         setJob(next);
-      } catch {
-        // ignore transient errors
+      } catch (err) {
+        failCount += 1;
+        const msg = err instanceof Error ? err.message : '';
+        if (msg.includes('找不到剪輯任務') || failCount >= 6) {
+          setJob((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  status: 'failed',
+                  stage: '剪輯中斷',
+                  error:
+                    '伺服器重啟或記憶體不足導致任務中斷（免費方案建議上傳 30 秒內影片），請重新點擊剪輯再試一次。',
+                }
+              : prev
+          );
+        }
       }
-    }, 800);
+    }, 1000);
     return () => window.clearInterval(timer);
   }, [job]);
 

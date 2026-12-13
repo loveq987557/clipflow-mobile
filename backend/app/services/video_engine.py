@@ -61,8 +61,22 @@ def probe_media(path: Path) -> dict:
     return {"duration": duration, "width": width, "height": height, "has_audio": has_audio}
 
 
-def _run_ffmpeg(cmd: List[str]) -> None:
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+LOW_MEM_X264_FAST = [
+    "-threads",
+    "2",
+    "-c:v",
+    "libx264",
+    "-preset",
+    "ultrafast",
+    "-crf",
+    "24",
+    "-x264-params",
+    "rc-lookahead=10:ref=1:bframes=0:threads=2",
+]
+
+
+def _run_ffmpeg(cmd: List[str], timeout_sec: int = 300) -> None:
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_sec)
     if proc.returncode != 0:
         err_tail = (proc.stderr or "").strip()[-800:]
         raise RuntimeError(f"FFmpeg failed: {err_tail}")
@@ -78,15 +92,14 @@ def _normalize_image_clip(
     width: int,
     height: int,
     duration: float,
-    fps: int = 30,
+    fps: int = 24,
     zoom_in: bool = True,
 ) -> float:
-    frames = max(15, int(round(duration * fps)))
-    # Scale to cover first at higher res so zoompan stays crisp
+    frames = max(12, int(round(duration * fps)))
     zoom_expr = (
-        f"min(1.12,1+0.12*on/{frames})"
+        f"min(1.10,1+0.10*on/{frames})"
         if zoom_in
-        else f"max(1.0,1.12-0.12*on/{frames})"
+        else f"max(1.0,1.10-0.10*on/{frames})"
     )
     vf = (
         f"scale={width}:{height}:force_original_aspect_ratio=increase,"
@@ -97,6 +110,8 @@ def _normalize_image_clip(
     cmd = [
         "ffmpeg",
         "-y",
+        "-threads",
+        "2",
         "-loop",
         "1",
         "-t",
@@ -111,12 +126,7 @@ def _normalize_image_clip(
         "anullsrc=channel_layout=stereo:sample_rate=44100",
         "-vf",
         vf,
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-crf",
-        "22",
+        *LOW_MEM_X264_FAST,
         "-r",
         str(fps),
         "-c:a",
@@ -137,10 +147,10 @@ def _normalize_video_clip(
     dst: Path,
     width: int,
     height: int,
-    fps: int = 30,
+    fps: int = 24,
 ) -> float:
     info = probe_media(src)
-    dur = max(0.5, info["duration"] or 3.0)
+    dur = min(120.0, max(0.5, info["duration"] or 3.0))
     vf = (
         f"scale={width}:{height}:force_original_aspect_ratio=increase,"
         f"crop={width}:{height},fps={fps},format=yuv420p"
@@ -149,28 +159,31 @@ def _normalize_video_clip(
         cmd = [
             "ffmpeg",
             "-y",
+            "-threads",
+            "2",
             "-i",
             str(src),
+            "-t",
+            f"{dur:.3f}",
             "-vf",
             vf,
-            "-c:v",
-            "libx264",
-            "-preset",
-            "veryfast",
-            "-crf",
-            "22",
+            *LOW_MEM_X264_FAST,
             "-c:a",
             "aac",
             "-ar",
             "44100",
             "-ac",
             "2",
+            "-max_muxing_queue_size",
+            "1024",
             str(dst),
         ]
     else:
         cmd = [
             "ffmpeg",
             "-y",
+            "-threads",
+            "2",
             "-i",
             str(src),
             "-f",
@@ -183,20 +196,19 @@ def _normalize_video_clip(
             "0:v:0",
             "-map",
             "1:a:0",
+            "-t",
+            f"{dur:.3f}",
             "-vf",
             vf,
-            "-c:v",
-            "libx264",
-            "-preset",
-            "veryfast",
-            "-crf",
-            "22",
+            *LOW_MEM_X264_FAST,
             "-c:a",
             "aac",
             "-ar",
             "44100",
             "-ac",
             "2",
+            "-max_muxing_queue_size",
+            "1024",
             "-shortest",
             str(dst),
         ]
@@ -264,6 +276,8 @@ def _merge_clips_with_transitions(
     cmd = [
         "ffmpeg",
         "-y",
+        "-threads",
+        "2",
         *inputs,
         "-filter_complex",
         filter_complex,
@@ -271,12 +285,7 @@ def _merge_clips_with_transitions(
         f"[{prev_v}]",
         "-map",
         f"[{prev_a}]",
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-crf",
-        "22",
+        *LOW_MEM_X264_FAST,
         "-c:a",
         "aac",
         "-ar",
@@ -347,18 +356,15 @@ def render_video_sync(
                     [
                         "ffmpeg",
                         "-y",
+                        "-threads",
+                        "2",
                         "-stream_loop",
                         "-1",
                         "-i",
                         str(merged_path),
                         "-t",
                         f"{tts_dur + 0.4:.3f}",
-                        "-c:v",
-                        "libx264",
-                        "-preset",
-                        "veryfast",
-                        "-crf",
-                        "22",
+                        *LOW_MEM_X264_FAST,
                         "-c:a",
                         "aac",
                         str(looped),
@@ -427,6 +433,8 @@ def render_video_sync(
         cmd = [
             "ffmpeg",
             "-y",
+            "-threads",
+            "2",
             *inputs,
             "-filter_complex",
             filter_complex,
@@ -439,9 +447,11 @@ def render_video_sync(
             "-c:v",
             "libx264",
             "-preset",
-            "medium",
+            "superfast",
             "-crf",
-            "20",
+            "23",
+            "-x264-params",
+            "rc-lookahead=10:ref=1:bframes=0:threads=2",
             "-pix_fmt",
             "yuv420p",
             "-movflags",
@@ -449,7 +459,7 @@ def render_video_sync(
             "-c:a",
             "aac",
             "-b:a",
-            "192k",
+            "128k",
             "-ar",
             "44100",
             str(output_path),

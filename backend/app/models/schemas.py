@@ -17,10 +17,10 @@ class AspectRatio(str, Enum):
 
     def resolution(self) -> tuple[int, int]:
         if self == AspectRatio.portrait:
-            return (1080, 1920)
+            return (720, 1280)
         if self == AspectRatio.landscape:
-            return (1920, 1080)
-        return (1080, 1080)
+            return (1280, 720)
+        return (720, 720)
 
 
 class StylePreset(str, Enum):

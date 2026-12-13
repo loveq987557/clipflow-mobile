@@ -132,7 +132,7 @@ export const ExportYouTubeStep: React.FC<Props> = ({
         <div className="flex items-center justify-between">
           <div>
             <div className="text-sm font-bold text-white">自動剪輯輸出</div>
-            <div className="text-xs text-zinc-400">FFmpeg 合成・H.264 1080p・手機與 YouTube 最佳化</div>
+            <div className="text-xs text-zinc-400">FFmpeg 合成・H.264 720p HD・手機與 YouTube 最佳化</div>
           </div>
         </div>
 

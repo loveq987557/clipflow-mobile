@@ -132,8 +132,8 @@ def test_end_to_end_upload_render_and_simulated_youtube():
     assert out_file.exists()
 
     info = probe_media(out_file)
-    assert info["width"] == 1080
-    assert info["height"] == 1920
+    assert info["width"] == 720
+    assert info["height"] == 1280
     assert info["has_audio"] is True
     assert info["duration"] >= 2.5
 
